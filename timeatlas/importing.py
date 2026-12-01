@@ -595,6 +595,7 @@ class TimeAtlasImportClient:
         package. ``rde_format="jsonl"`` uploads one root-level file whose lines
         are complete RDE envelopes and configures the backend to route both
         dataset-scoped and cross-dataset resources from that mixed package.
+        IIIF and Web Annotation files go in ``additional_files``.
         """
         if not getattr(collection, "_valid_data", False):
             raise ValueError("RDECollection must pass validate_data() before upload")
@@ -662,7 +663,7 @@ class TimeAtlasImportClient:
             created = self.create_import(
                 (item["uuid"] for item in uploaded),
                 import_type="dataset",
-                config={"scope": "all", "types": "rde"},
+                config={"scope": "all"},
             )
         else:
             import_type = (
