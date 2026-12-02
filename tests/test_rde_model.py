@@ -7,7 +7,6 @@ import shapely
 from shapely.geometry import MultiPolygon, Point, Polygon
 
 from timeatlas import (
-    Area,
     Dataset,
     DatasetConfiguration,
     FreeFormMetadata,
@@ -78,15 +77,15 @@ def test_uuid_entity_normalizes_supported_ids_and_namespaces_by_entity_type():
         name=MultiLingualValue(),
         time_range=RDETimeRange("1900-01-01", "1900-01-02"),
     )
-    generated_area = Area(
+    generated_map = Map(
         id=(manager, "same"),
-        slug="area",
+        slug="map",
         name=MultiLingualValue(),
-        geometry=Point(0, 0),
+        time_range=RDETimeRange("1900-01-01", "1900-01-02"),
     )
     native_uuid = uuid.uuid4()
 
-    assert generated_dataset.id != generated_area.id
+    assert generated_dataset.id != generated_map.id
     assert UUIDEntity(native_uuid).id == str(native_uuid)
     assert UUIDManager.is_valid_uuid(UUIDEntity(None).id)
     assert UUIDEntity.parse_uuid(f"https://example.test/rde/{uid(9)}") == uid(9)
@@ -189,9 +188,6 @@ def test_dataset_constructor_and_to_dict_are_idempotent(sample_object):
 
 
 def test_dataset_can_be_built_from_configuration_and_dataframe(tmp_path):
-    area_id = uid(40)
-    area_path = tmp_path / "area.json"
-    area_path.write_text(json.dumps({"rde_objects": [{"id": area_id}]}))
     config_path = tmp_path / "config.json"
     config_path.write_text(
         json.dumps(
@@ -199,7 +195,6 @@ def test_dataset_can_be_built_from_configuration_and_dataframe(tmp_path):
                 "UUID_NAMESPACE": "https://example.test/dataset",
                 "TIMERANGE_MINIMUM": 1808,
                 "TIMERANGE_MAXIMUM": 1809,
-                "AREA_LOCS": [str(area_path)],
                 "DATASET_CONFIGURATION": {
                     "slug": "land-register",
                     "name": {"en": ["Land register"]},
@@ -255,17 +250,8 @@ def test_dataset_can_be_built_from_configuration_and_dataframe(tmp_path):
     assert fields["score"].hidden is True
     assert fields["tags"].type is MetadataType.LIST
     assert fields["tags"].paradata is ParadataValues.AI
-    assert dataset.has_areas == [area_id]
     assert dataset.time_range.end_time == "1809-12-31T23:59:59"
     assert dataset.sources == ["manifest"]
-
-    config_without_areas = json.loads(config_path.read_text())
-    config_without_areas.pop("AREA_LOCS")
-    config_path.write_text(json.dumps(config_without_areas))
-    dataset_without_areas = Dataset.constructor_from_dataconfiguration_file_and_dataframe(
-        str(config_path), dataframe
-    )
-    assert dataset_without_areas.has_areas == []
 
 
 def test_dataset_instantiates_related_records_and_observations(entity_graph):
@@ -597,11 +583,3 @@ def test_geometry_rejects_invalid_uuid_even_with_custom_post_init():
     with pytest.raises(ValueError, match="Invalid UUID"):
         Geometry(id="invalid", geometry=Point(0, 0))
 
-
-def test_area_constructor_uses_slug_and_json_safe_geometry(sample_object):
-    raw = sample_object("city-venice-area.json")
-    area = Area.constructor_from_json_obj(raw)
-
-    assert area.slug == "city-venice-area"
-    assert area.to_dict()["geometry"] == raw["geometry"]
-    assert area.get_type() == RDEType.AREA.value

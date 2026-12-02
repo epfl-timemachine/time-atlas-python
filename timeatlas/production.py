@@ -60,15 +60,6 @@ def clean_metadata(raw: dict) -> dict:
     return cleaned
 
 
-def get_area_uuids(area_locs: Sequence[str | Path]) -> list[str]:
-    """Read the first RDE UUID from each area ingestion file."""
-    area_uuids = []
-    for loc in area_locs:
-        with open(Path(loc), encoding="utf-8") as f:
-            area_uuids.append(json.load(f)["rde_objects"][0]["id"])
-    return area_uuids
-
-
 _COMPACT_DATE_FMT = "%Y%m%d"
 
 
@@ -149,6 +140,5 @@ __all__ = [
     "datetime_from_int",
     "find_latest_file",
     "find_layer_uuid",
-    "get_area_uuids",
     "normalize_to_epsg4326",
 ]

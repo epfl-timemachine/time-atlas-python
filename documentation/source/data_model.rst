@@ -26,7 +26,6 @@ The eight Research Data Entities (RDEs) are:
 5. **Dataset** - Collections of homogeneous information
 6. **Map** - Groups of geographical layers from historical maps
 7. **Layer** - Synthetic derivations from maps (raster or vector)
-8. **Area** - Boundaries of geographical entities
 
 Entity Relationships
 ^^^^^^^^^^^^^^^^^^^^
@@ -37,8 +36,8 @@ representing cardinality:
 
 * **Exactly one (1)**: Singular RDE type name (e.g., ``dataset``, ``historical_record``, ``map``)
 * **One or Zero (<2)**: ``part_of_<rde_type>`` (e.g., ``part_of_point_of_interest``, ``part_of_layer``)
-* **Zero or Many**: ``has_<type_plural>`` (e.g., ``has_observations``, ``has_geometries``, ``has_areas``)
-* **Obligatory Many (>0)**: RDE type name in plural (e.g., ``layers``, ``areas``)
+* **Zero or Many**: ``has_<type_plural>`` (e.g., ``has_observations``, ``has_geometries``)
+* **Obligatory Many (>0)**: RDE type name in plural (e.g., ``layers``)
 
 Common RDE Attributes
 ^^^^^^^^^^^^^^^^^^^^^
@@ -46,7 +45,7 @@ Common RDE Attributes
 Most RDEs share these common fields:
 
 * ``id`` - Universal unique identifier (UUID v5)
-* ``rde_type`` - Type of RDE (hr, obs, poi, geometry, dataset, map, layer, area)
+* ``rde_type`` - Type of RDE (hr, obs, poi, geometry, dataset, map, layer)
 * ``start_time`` / ``end_time`` - ISO 8601 datetime strings for temporal range (HR, Dataset, Map, Layer)
 
 Base Classes
@@ -238,7 +237,6 @@ for how the data should be handled and displayed.
 * ``version`` - Version label (X.Y.Z format)
 * ``creation_time`` - Timestamp of version creation
 * ``sources`` - List of IIIF manifest UUIDs
-* ``has_areas`` - References to related areas
 
 **Example:**
 
@@ -282,7 +280,6 @@ users can freely select to display in the interface.
 * ``metadata`` - Free-form metadata fields
 * ``thumbnail`` - IIIF protocol URL for thumbnail image
 * ``version`` - Version label (X.Y.Z format)
-* ``areas`` - References to related areas (required, must have at least one)
 
 **Example:**
 
@@ -296,11 +293,10 @@ users can freely select to display in the interface.
        name=MultiLingualValue(values={'en': ['Paris Map 1900']}),
        time_range=RDETimeRange('1900-01-01', '1900-12-31'),
        layers=['layer-1', 'layer-2'],
-       areas=['area-paris'],
        thumbnail='https://iiif.example.com/image.jpg'
    )
 
-**Relationship**: Must be tied to at least one area. Contains one or more layers.
+**Relationship**: Contains one or more layers.
 
 7. Layer
 --------
@@ -347,48 +343,6 @@ geometries.
 
 **Relationship**: Must belong to exactly one map. Contains one or more layer configurations 
 describing how to access the layer data.
-
-8. Area
--------
-
-An Area represents the boundary of a specific geographical entity - continents, countries, cities, 
-or ad-hoc administrative zones.
-
-**Purpose**: Used to index maps and datasets to curated geographical areas in the Time Atlas, 
-enabling spatial filtering and organization.
-
-**Key Attributes:**
-
-* ``id`` - Universal unique identifier
-* ``slug`` - Human-readable identifier
-* ``name`` - Multilingual name of the geographical entity
-* ``geometry`` - Shapely geometry object representing the boundary (typically Polygon)
-
-**Example:**
-
-.. code-block:: python
-
-   from timeatlas import Area, MultiLingualValue
-   from shapely.geometry import Polygon
-
-   paris = Area(
-       id='area-paris',
-       slug='paris',
-       name=MultiLingualValue(values={
-           'en': ['Paris'],
-           'fr': ['Paris']
-       }),
-       geometry=Polygon([
-           (2.22, 48.82),
-           (2.47, 48.82),
-           (2.47, 48.90),
-           (2.22, 48.90),
-           (2.22, 48.82)
-       ])
-   )
-
-**Relationship**: Referenced by datasets via ``has_areas`` and by maps via ``areas``. Acts as 
-a spatial index for content organization.
 
 Configuration and Supporting Entities
 ======================================
@@ -629,7 +583,6 @@ The module defines several type aliases for improved code readability:
 * ``DatasetReference`` - Dataset object or UUID string
 * ``POIReference`` - PointOfInterest object or UUID string
 * ``GeometryReference`` - Geometry object or UUID string
-* ``AreaReference`` - Area object or UUID string
 * ``LayerReference`` - Layer object or UUID string
 * ``MapReference`` - Map object or UUID string
 
@@ -689,7 +642,6 @@ geospatial data. The eight RDE types work together to create a comprehensive sys
 * **Datasets** organize and configure collections of records
 * **Maps** group related geographical layers
 * **Layers** provide displayable map content
-* **Areas** enable spatial indexing and filtering
 
 Each entity type has well-defined relationships with others, creating a rich interconnected 
 data model that supports complex historical and geographical research while remaining 

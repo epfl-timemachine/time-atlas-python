@@ -11,10 +11,6 @@
     "creation_time": "2026-06-11T16:30:21.490366",
     "version": "1.1",
     "sources": ["b2aae0de-bac0-5965-af70-f346f2dceb29"],
-    "has_areas": [
-      "ce22c093-3d47-56b8-bf06-0ab86bda0db4",
-      "ae0fb021-bbb4-5de7-bca2-afddad4b9d17"
-    ],
     "configuration": {
       "metadata_field_config": [
         {
@@ -65,7 +61,6 @@
     ],
     "thumbnail": "https://image.example.test/thumbnail.jpg",
     "version": "1.0",
-    "areas": ["ce22c093-3d47-56b8-bf06-0ab86bda0db4"],
     "rde_type": "map"
   },
   "layers.json": {
@@ -91,24 +86,6 @@
       }
     ],
     "rde_type": "layer"
-  },
-  "city-venice-area.json": {
-    "id": "ce22c093-3d47-56b8-bf06-0ab86bda0db4",
-    "slug": "city-venice-area",
-    "name": {"en": ["Venice Area"]},
-    "geometry": {
-      "type": "Polygon",
-      "coordinates": [
-        [
-          [12.290776992, 45.373579637],
-          [12.290776992, 45.497617311],
-          [12.469331224, 45.497617311],
-          [12.469331224, 45.373579637],
-          [12.290776992, 45.373579637]
-        ]
-      ]
-    },
-    "rde_type": "area"
   },
   "observations.json": {
     "id": "00010277-d6db-5369-81fb-91a44dee7cf7",

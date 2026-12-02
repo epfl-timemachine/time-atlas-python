@@ -129,7 +129,6 @@ class RDEType(Enum):
         MAP: Map - group of geographical layers from a single historical map
         LAYER: Layer - synthetic derivation from a map (raster or vector)
         LAYER_CONFIGURATION: Configuration describing how a layer is served/accessed
-        AREA: Area - boundary of a geographical entity (continent, country, city, zone)
     """
     HR = 'historical_record'
     OBS = 'observation'
@@ -139,7 +138,6 @@ class RDEType(Enum):
     MAP = 'map'
     LAYER = 'layer'
     LAYER_CONFIGURATION = 'layer_configuration'
-    AREA = 'area'
 
 CLASS_NAME_TO_RDE = {
     # the short version are left here for compatibility in certain previous version of the API/Data model, to be removed eventually
@@ -157,7 +155,6 @@ CLASS_NAME_TO_RDE = {
     'layer': RDEType.LAYER,
     'layer_configuration': RDEType.LAYER_CONFIGURATION,
     'layerconfiguration': RDEType.LAYER_CONFIGURATION,
-    'area': RDEType.AREA
 }
 """Mapping dictionary from class name strings to RDEType enum values.
 

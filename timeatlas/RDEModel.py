@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .TAEnums import *
-from .helpers import _get_area_uuids, _datetime_from_int, _get_likely_type, _python_type_to_metadata_type
+from .helpers import _datetime_from_int, _get_likely_type, _python_type_to_metadata_type
 from .production import clean_metadata, csv_seed
 
 
@@ -58,8 +58,6 @@ type POIReference = PointOfInterest | UUID
 type GeometryReference = Geometry | UUID
 """Reference to a Geometry entity, either as an object or UUID string."""
 
-type AreaReference = Area | UUID
-"""Reference to an Area entity, either as an object or UUID string."""
 
 type LayerReference = Layer | UUID
 """Reference to a Layer entity, either as an object or UUID string."""
@@ -465,7 +463,6 @@ class Dataset(RDE, UUIDEntity):
         creation_time: Timestamp indicating when this version was created
         version: Version label formatted as "X.Y.Z" (major.minor.patch)
         sources: List of IIIF manifest UUIDs used to produce the dataset
-        has_areas: References to areas the dataset is related to
         configuration: Metadata configuration for HRs from this dataset
         metadata: List of free-form metadata fields for contextual information
         hrs: List of Historical Records in this dataset (processing only)
@@ -477,7 +474,6 @@ class Dataset(RDE, UUIDEntity):
     creation_time: Optional[str] = None
     version: Optional[str] = None
     sources: list[str] = field(default_factory=list)
-    has_areas: Optional[list[AreaReference]] = field(default_factory=list)
     configuration: DatasetConfiguration = field(default_factory=DatasetConfiguration)
     metadata: list[FreeFormMetadata] = field(default_factory=list)
 
@@ -509,7 +505,6 @@ class Dataset(RDE, UUIDEntity):
             creation_time=json_obj.get('creation_time', None),
             version=json_obj.get('version', None),
             sources=json_obj.get('sources', []),
-            has_areas=json_obj.get('has_areas', [])
         )
 
     @classmethod
@@ -599,8 +594,6 @@ class Dataset(RDE, UUIDEntity):
             for v in conf['dataset_metadata_config'].values()
         ]
 
-        area_uuids = _get_area_uuids(conf_content.get('AREA_LOCS', []))
-
         ds = cls(
             id=ds_id,
             slug=conf['slug'],
@@ -613,7 +606,6 @@ class Dataset(RDE, UUIDEntity):
             ),
             configuration=ds_config,
             metadata=ds_metadata,
-            has_areas=area_uuids,
             creation_time=datetime.now().isoformat(),
         )
 
@@ -1012,7 +1004,6 @@ class Map(RDE, UUIDEntity):
         metadata: List of free-form metadata fields for contextual information
         thumbnail: IIIF protocol URL linking to an image thumbnail
         version: Version label formatted as "X.Y.Z" (major.minor.patch)
-        areas: References to areas the map is related to (must have at least one)
     """
     name: MultiLingualValue
     slug: str
@@ -1021,7 +1012,6 @@ class Map(RDE, UUIDEntity):
     metadata: list[FreeFormMetadata] = field(default_factory=list)
     thumbnail: Optional[str] = None
     version: Optional[str] = None
-    areas: list[AreaReference] = field(default_factory=list)
     extent: Optional[GeographicalExtent] = None
 
     @classmethod
@@ -1046,7 +1036,6 @@ class Map(RDE, UUIDEntity):
             thumbnail=json_obj.get('thumbnail'),
             extent=GeographicalExtent(json_obj['extent']) if json_obj.get('extent') else None,
             version=json_obj.get('version'),
-            areas=json_obj.get('areas', [])
         )
     
     def to_dict(self, exclude_fields = {}) -> dict:
@@ -1350,45 +1339,5 @@ class Geometry(RDE, UUIDEntity):
             Dictionary representation with geometry as GeoJSON dict
         """
         result = super().to_dict(exclude_fields={'force_valid'})        
-        result['geometry'] = json.loads(shapely.to_geojson(self.geometry))
-        return result
-
-@dataclass
-class Area(RDE, UUIDEntity):
-    """The boundary of a specific geographical entity.
-    
-    Represents geographical boundaries of continents, countries, cities, or ad-hoc
-    administrative zones. Used to index maps and datasets to curated areas in the
-    Time Atlas, enabling spatial filtering and organization.
-    
-    Attributes:
-        id: Universal unique identifier of the area
-        slug: Short string identifying the area (human-readable)
-        name: Multilingual name of the geographical entity
-        geometry: Shapely geometry object representing the boundary (typically Polygon)
-    """
-    slug: str
-    name: MultiLingualValue
-    geometry: GeometryType
-
-    @classmethod
-    def constructor_from_json_obj(cls, json_obj: dict) -> Self:
-        """Construct an Area from a JSON object.
-        
-        Args:
-            json_obj: Dictionary containing area data
-            
-        Returns:
-            Area instance
-        """
-        return cls(
-            id=UUIDEntity.parse_uuid(json_obj['id']),
-            slug=json_obj['slug'],
-            name=MultiLingualValue(values=json_obj['name']),
-            geometry=shapely.from_geojson(json.dumps(json_obj.get('geometry', {})))
-        )
-
-    def to_dict(self) -> dict:
-        result = super().to_dict()
         result['geometry'] = json.loads(shapely.to_geojson(self.geometry))
         return result

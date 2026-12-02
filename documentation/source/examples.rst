@@ -218,34 +218,6 @@ Creating Geometries from GeoJSON
    )
 
 
-Working with Areas
-^^^^^^^^^^^^^^^^^^
-
-.. code-block:: python
-
-   from timeatlas import Area, MultiLingualValue
-   from shapely.geometry import Polygon
-
-   # Define Paris city boundary (simplified)
-   paris_boundary = Polygon([
-       (2.22, 48.82),
-       (2.47, 48.82),
-       (2.47, 48.90),
-       (2.22, 48.90),
-       (2.22, 48.82)
-   ])
-
-   # Create area
-   paris = Area(
-       id='area-paris',
-       slug='paris',
-       name=MultiLingualValue(values={
-           'en': ['Paris'],
-           'fr': ['Paris']
-       }),
-       geometry=paris_boundary
-   )
-
 Client Usage Patterns
 ---------------------
 

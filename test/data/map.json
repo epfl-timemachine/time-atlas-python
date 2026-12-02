@@ -92,10 +92,6 @@
    ],
    "thumbnail": "https://image-timemachine.epfl.ch/iiif/3/venice%2Flayer_thumbnails%2Fsommarioni_rialto.png/full/max/0/default.jpg",
    "version": "1.0",
-   "areas": [
-    "ce22c093-3d47-56b8-bf06-0ab86bda0db4",
-    "ae0fb021-bbb4-5de7-bca2-afddad4b9d17"
-   ],
    "rde_type": "map"
   }
  ]
