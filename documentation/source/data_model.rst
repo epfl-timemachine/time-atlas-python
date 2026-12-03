@@ -17,7 +17,7 @@ heterogeneous and specific metadata as possible from the original historical sou
 Core RDE Types
 ^^^^^^^^^^^^^^
 
-The eight Research Data Entities (RDEs) are:
+The seven Research Data Entities (RDEs) are:
 
 1. **Historical Record (HR)** - Atoms of knowledge from historical documents
 2. **Observation (Obs)** - Space-time representations of information
@@ -633,7 +633,7 @@ Summary
 =======
 
 The Time Atlas data model provides a flexible yet structured way to represent historical 
-geospatial data. The eight RDE types work together to create a comprehensive system where:
+geospatial data. The seven RDE types have the following roles:
 
 * **Historical Records** document information from sources
 * **Observations** link records to specific locations

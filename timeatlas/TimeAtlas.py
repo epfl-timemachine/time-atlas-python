@@ -582,7 +582,8 @@ class RDECollection:
 
         For each RDE class present in the collection, one ``.json`` file is written
         to *output_dir*.  The file name matches the keys in :attr:`_FILE_MAP`
-        (e.g. ``historical_records.json``, ``observations.json``).
+        (e.g. ``historical_records.json``, ``observations.json``). Use a fresh
+        directory when distributing the folder as a complete collection.
 
         Serialization relies on each entity's own ``to_dict()`` method.  Shapely
         geometry objects that appear in the resulting dicts (e.g. from

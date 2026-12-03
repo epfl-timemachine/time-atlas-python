@@ -54,6 +54,9 @@ points_of_interest = collection.aggregate_observations_into_points_of_interest()
 collection.save_rde_to_files("output/dataset-slug")
 ```
 
+Use a fresh output directory when sharing a whole export folder. Reusing a
+directory can include files from earlier exports in the bundle.
+
 Observations at coordinates that match after rounding to five decimal places share
 a deterministic PoI UUID. Set `part_of_point_of_interest=False` on observations
 that should not produce a PoI.

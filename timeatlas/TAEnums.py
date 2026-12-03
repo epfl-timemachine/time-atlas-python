@@ -117,8 +117,7 @@ for parsing paradata strings from JSON/dict representations into enum values.
 class RDEType(Enum):
     """Enumeration for Research Data Entity (RDE) types in the Time Atlas data model.
     
-    The Time Atlas data model consists of eight main classes of RDE that are manipulated
-    through both the frontend and backend of the time machine information system.
+    Includes the seven main RDE types and the configuration type used by layers.
     
     Attributes:
         HR: Historical Record - source from which information comes, an "atom" of knowledge
