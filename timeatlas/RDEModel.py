@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields as _dataclass_fields
 import os
 import uuid
 from shapely.geometry import Point, LineString, Polygon, MultiLineString, MultiPolygon
@@ -195,6 +195,9 @@ class RDE:
     All RDE instances are related using numerical identifiers (UUIDs), which are
     transformed into URLs when ingested in the backend.
     """
+    def _undeclared_fields(self) -> set[str]:
+        return vars(self).keys() - (field.name for field in _dataclass_fields(self))
+
     def to_dict(self, exclude_fields = {}) -> dict:
         """Convert the RDE instance to a dictionary representation.
         
@@ -621,7 +624,7 @@ class Dataset(RDE, UUIDEntity):
         Returns:
             Dictionary representation with serialized nested objects
         """
-        return super().to_dict(exclude_fields=exclude_fields)
+        return super().to_dict(exclude_fields=self._undeclared_fields().union(exclude_fields))
 
     def instantiate_all_rde_members(self, rde_list: list[RDE]) -> None:
         """Populate the hrs and obs lists from a list of RDE entities.
@@ -1047,7 +1050,8 @@ class Map(RDE, UUIDEntity):
         Returns:
             Dictionary representation with serialized nested objects
         """
-        result = super().to_dict(exclude_fields=set(exclude_fields) | {'layers', 'extent'})
+        excluded = self._undeclared_fields().union(exclude_fields, {'layers', 'extent'})
+        result = super().to_dict(exclude_fields=excluded)
         result['layers'] = [
             layer.get_ref()
             if isinstance(layer, Layer)

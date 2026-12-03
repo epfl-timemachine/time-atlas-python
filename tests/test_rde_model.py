@@ -420,12 +420,12 @@ def test_observations_from_df_builds_observations_with_optional_geometry_refs():
 
 def test_observation_actualizes_all_reference_types(entity_graph):
     observation = entity_graph["observation"]
-    cache = {
+    entities_by_id = {
         entity_graph["historical_record"].id: entity_graph["historical_record"],
         entity_graph["geometry"].id: entity_graph["geometry"],
         entity_graph["point_of_interest"].id: entity_graph["point_of_interest"],
     }
-    observation.actualize_references(cache)
+    observation.actualize_references(entities_by_id)
 
     assert observation.historical_record is entity_graph["historical_record"]
     assert observation.has_geometries == [entity_graph["geometry"]]

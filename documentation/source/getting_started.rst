@@ -50,11 +50,7 @@ To start using the library, first import and initialize the TimeAtlas client:
    # Initialize with your API URL
    client = TimeAtlas(api_url='https://your-timeatlas-instance.com/v1')
 
-The client will automatically:
-
-1. Validate the API connection
-2. Load any existing entity cache from disk
-3. Prepare for API requests
+The client checks the API health endpoint during initialization.
 
 Fetching Entities
 ^^^^^^^^^^^^^^^^^

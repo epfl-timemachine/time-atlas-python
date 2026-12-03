@@ -1,6 +1,5 @@
 import json
 import os
-import pickle
 import shapely
 import uuid
 from collections import Counter
@@ -24,9 +23,6 @@ RDE_TYPE_TO_STATIC_CLASS_DEF = {
 
 class TimeAtlas:
 
-    entity_cache = {}
-    default_save_cache_filepath = 'rde_entity_cache.pkl'
-
     def __init__(self, api_url: str):
         self.api_url = api_url
         # requests.get(f'{self.api_url}/status').raise_for_status()
@@ -40,22 +36,8 @@ class TimeAtlas:
         resp = requests.get(f'{self.api_url}/health')
         if resp.status_code != 200:
             raise ConnectionError(f'Could not connect to TimeAtlas API at {self.api_url}. Status code: {resp.status_code}')
-        if os.path.exists(self.default_save_cache_filepath):
-            with open(self.default_save_cache_filepath, 'rb') as f:
-                self.entity_cache = pickle.load(f)
-        else:
-            self.entity_cache = {}
-
-    def save_entity_cache_to_file(self, filepath: str = None):
-        if filepath is None:
-            filepath = self.default_save_cache_filepath
-        
-        with open(filepath, 'wb') as f:
-            pickle.dump(self.entity_cache, f)
 
     def get_single_rde_object(self, endpoint: str, uuid: str) -> RDE:
-        if uuid in self.entity_cache:
-            return self.entity_cache[uuid]
         resp = requests.get(f'{self.api_url}/{endpoint}/{uuid}')
         resp.raise_for_status()
         data = resp.json()
@@ -65,9 +47,7 @@ class TimeAtlas:
             rde_type = data['properties']['rde_type']
         if rde_type not in RDE_TYPE_TO_STATIC_CLASS_DEF:
             raise ValueError(f'Unknown RDE type: {rde_type}')
-        res = RDE_TYPE_TO_STATIC_CLASS_DEF[rde_type].constructor_from_json_obj(data)
-        self.entity_cache[uuid] = res
-        return res
+        return RDE_TYPE_TO_STATIC_CLASS_DEF[rde_type].constructor_from_json_obj(data)
 
 
     def get_all_results_from_endpoint(self, endpoint: str, per_page: int = 1000) -> list[dict]:
@@ -96,16 +76,12 @@ class TimeAtlas:
         data = resp.json()
         for dataset in data['items']:
             if dataset['slug'] == slug:
-                ds = Dataset.constructor_from_json_obj(dataset)
-                self.entity_cache[ds.id] = ds
-                return ds
+                return Dataset.constructor_from_json_obj(dataset)
         raise ValueError(f'Dataset with slug {slug} not found')
 
     def generate_all_hr_from_dataset(self, dataset: Dataset) -> list[HistoricalRecord]:
         hr_jsons = self.get_all_results_from_endpoint('hr/search?query=&dataset_slug=' + dataset.slug, per_page=1000)
-        hrs = [HistoricalRecord.constructor_from_json_obj(hr_json) for hr_json in hr_jsons]
-        self.entity_cache.update({hr.id: hr for hr in hrs})
-        return hrs
+        return [HistoricalRecord.constructor_from_json_obj(hr_json) for hr_json in hr_jsons]
 
     # Warning: very slow. Waiting on a better API endpoint to retrieve all obs for a dataset
     def generate_obs_from_list_of_hr(self, hr_list: list[HistoricalRecord]) -> list[Observation]:
@@ -159,9 +135,13 @@ class TimeAtlas:
         obs = self.generate_obs_from_list_of_hr(hrs)
         geoms = self.generate_geoms_from_list_of_obs(obs)
         pois = self.generate_pois_from_list_of_obs(obs)
-        for o in obs: o.actualize_references(self.entity_cache)
-        for h in hrs: h.actualize_observations_references(self.entity_cache)
-        return hrs + obs + geoms + pois
+        entities = hrs + obs + geoms + pois
+        entities_by_id = {entity.id: entity for entity in entities}
+        for observation in obs:
+            observation.actualize_references(entities_by_id)
+        for record in hrs:
+            record.actualize_observations_references(entities_by_id)
+        return entities
     
 
     def materialize_all_rde_from_dataset_slug(self, dataset_slug: str) -> list[RDE]:

@@ -1,5 +1,4 @@
 import importlib
-import pickle
 import uuid
 
 import pytest
@@ -46,29 +45,22 @@ class FakeResponse:
 def client():
     value = object.__new__(TimeAtlas)
     value.api_url = "https://api.example.test/v1"
-    value.entity_cache = {}
-    value.default_save_cache_filepath = "rde_entity_cache.pkl"
     return value
 
 
-def test_client_initialization_normalizes_url_and_checks_health(monkeypatch, tmp_path):
-    health = FakeResponse()
-    monkeypatch.setattr(timeatlas_module.requests, "get", lambda url: health)
-    monkeypatch.setattr(TimeAtlas, "default_save_cache_filepath", str(tmp_path / "missing.pkl"))
+def test_client_initialization_normalizes_url_and_checks_health(monkeypatch):
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        return FakeResponse()
+
+    monkeypatch.setattr(timeatlas_module.requests, "get", get)
 
     client = TimeAtlas("https://api.example.test/v1/")
 
     assert client.api_url == "https://api.example.test/v1"
-    assert client.entity_cache == {}
-
-
-def test_client_initialization_loads_existing_cache(monkeypatch, tmp_path):
-    cache_path = tmp_path / "cache.pkl"
-    cache_path.write_bytes(pickle.dumps({"cached": "value"}))
-    monkeypatch.setattr(timeatlas_module.requests, "get", lambda url: FakeResponse())
-    monkeypatch.setattr(TimeAtlas, "default_save_cache_filepath", str(cache_path))
-
-    assert TimeAtlas("https://api.example.test/v1").entity_cache == {"cached": "value"}
+    assert calls == ["https://api.example.test/v1/health"]
 
 
 def test_client_initialization_rejects_bad_url_before_network(monkeypatch):
@@ -84,48 +76,31 @@ def test_client_initialization_rejects_bad_url_before_network(monkeypatch):
     assert called is False
 
 
-def test_client_initialization_reports_unhealthy_api(monkeypatch, tmp_path):
+def test_client_initialization_reports_unhealthy_api(monkeypatch):
     monkeypatch.setattr(
         timeatlas_module.requests, "get", lambda url: FakeResponse(status_code=503)
     )
-    monkeypatch.setattr(TimeAtlas, "default_save_cache_filepath", str(tmp_path / "cache.pkl"))
 
     with pytest.raises(ConnectionError, match="Status code: 503"):
         TimeAtlas("https://api.example.test/v1")
 
 
-def test_save_entity_cache_uses_explicit_and_default_paths(client, tmp_path):
-    client.entity_cache = {"key": "value"}
-    explicit = tmp_path / "explicit.pkl"
-    default = tmp_path / "default.pkl"
-    client.default_save_cache_filepath = str(default)
-
-    client.save_entity_cache_to_file(str(explicit))
-    client.save_entity_cache_to_file()
-
-    assert pickle.loads(explicit.read_bytes()) == client.entity_cache
-    assert pickle.loads(default.read_bytes()) == client.entity_cache
-
-
-def test_get_single_rde_object_uses_cache_and_deserializes_response(
-    client, monkeypatch, sample_object
-):
+def test_get_single_rde_object_fetches_current_data_on_each_call(client, monkeypatch, sample_object):
     raw = sample_object("dataset.json")
-    response = FakeResponse(raw)
+    first = FakeResponse(raw)
+    updated = FakeResponse({**raw, "slug": "updated"})
+    responses = iter([first, updated])
     calls = []
 
     def get(url):
         calls.append(url)
-        return response
+        return next(responses)
 
     monkeypatch.setattr(timeatlas_module.requests, "get", get)
-    result = client.get_single_rde_object("datasets", raw["id"])
-    cached = client.get_single_rde_object("datasets", raw["id"])
-
-    assert result is cached
-    assert result.slug == raw["slug"]
-    assert calls == [f"{client.api_url}/datasets/{raw['id']}"]
-    assert response.raise_calls == 1
+    assert client.get_dataset(raw["id"]).slug == raw["slug"]
+    assert client.get_dataset(raw["id"]).slug == "updated"
+    assert calls == [f"{client.api_url}/datasets/{raw['id']}"] * 2
+    assert first.raise_calls == updated.raise_calls == 1
 
 
 def test_get_single_rde_object_handles_geojson_rde_type(client, monkeypatch):
@@ -177,7 +152,7 @@ def test_get_dataset_delegates_to_single_object(client, monkeypatch):
     assert client.get_dataset(uid(3)) is sentinel
 
 
-def test_get_dataset_by_slug_caches_match_and_reports_missing(
+def test_get_dataset_by_slug_returns_match_and_reports_missing(
     client, monkeypatch, sample_object
 ):
     raw = sample_object("dataset.json")
@@ -186,13 +161,13 @@ def test_get_dataset_by_slug_caches_match_and_reports_missing(
 
     dataset = client.get_dataset_by_slug(raw["slug"])
 
-    assert client.entity_cache[dataset.id] is dataset
+    assert dataset.id == raw["id"]
     assert response.raise_calls == 1
     with pytest.raises(ValueError, match="not found"):
         client.get_dataset_by_slug("missing")
 
 
-def test_generate_all_historical_records_populates_cache(client, monkeypatch):
+def test_generate_all_historical_records_fetches_records_for_dataset(client, monkeypatch):
     dataset = Dataset(
         id=uid(10),
         slug="demo",
@@ -218,7 +193,6 @@ def test_generate_all_historical_records_populates_cache(client, monkeypatch):
     records = client.generate_all_hr_from_dataset(dataset)
 
     assert records[0].id == uid(11)
-    assert client.entity_cache[uid(11)] is records[0]
     assert endpoints == [("hr/search?query=&dataset_slug=demo", 1000)]
 
 
@@ -282,12 +256,6 @@ def test_materialize_all_rde_actualizes_references(client, monkeypatch, entity_g
     observation = entity_graph["observation"]
     geometry = entity_graph["geometry"]
     point = entity_graph["point_of_interest"]
-    client.entity_cache = {
-        record.id: record,
-        observation.id: observation,
-        geometry.id: geometry,
-        point.id: point,
-    }
     monkeypatch.setattr(client, "generate_all_hr_from_dataset", lambda value: [record])
     monkeypatch.setattr(client, "generate_obs_from_list_of_hr", lambda value: [observation])
     monkeypatch.setattr(client, "generate_geoms_from_list_of_obs", lambda value: [geometry])
@@ -296,7 +264,8 @@ def test_materialize_all_rde_actualizes_references(client, monkeypatch, entity_g
     result = client.materialize_all_rde_from_dataset_obj(dataset)
 
     assert result == [record, observation, geometry, point]
-    assert record.has_observations == [observation]
+    assert record.has_observations[0] is observation
+    assert observation.historical_record is record
     assert observation.has_geometries == [geometry]
     assert observation.part_of_point_of_interest is point
 

@@ -6,7 +6,7 @@ import warnings
 from datetime import datetime
 
 import pytest
-from shapely.geometry import Point, Polygon
+from shapely.geometry import Point
 
 from timeatlas import (
     Dataset,
@@ -346,13 +346,16 @@ def test_envelope_writer_jsonl_validates_size_and_overwrite(tmp_path):
         )
 
 
-def test_collection_read_ignores_non_json_unknown_and_empty_envelopes(tmp_path):
+def test_collection_read_ignores_non_json_unknown_and_empty_envelopes(tmp_path, entity_graph):
+    RDECollection(entity_graph["all"]).save_rde_to_files(str(tmp_path))
     (tmp_path / "notes.txt").write_text("ignored")
     (tmp_path / "unknown.json").write_text(
         json.dumps({"rde_objects": [{"id": uid(1), "rde_type": "unknown"}]})
     )
     (tmp_path / "empty.json").write_text(json.dumps({"rde_objects": []}))
-    assert RDECollection.read_rde_from_files(str(tmp_path)).rdes == []
+    restored = RDECollection.read_rde_from_files(str(tmp_path))
+    assert sorted(obj.id for obj in restored.rdes) == sorted(obj.id for obj in entity_graph["all"])
+    assert restored.validate_data()
 
 
 def test_collection_read_propagates_malformed_json(tmp_path):
@@ -452,41 +455,26 @@ def test_collection_validation_accepts_complete_graph_and_marks_it_valid(entity_
     assert len(collection.rdes) == len(entity_graph["all"])
 
 
-def test_collection_serializes_no_areas(tmp_path, entity_graph):
-    collection = RDECollection(entity_graph["all"])
-    collection.validate_data()
+def test_dataset_and_map_exports_omit_undeclared_attributes(tmp_path, entity_graph):
+    dataset = entity_graph["dataset"]
+    map_object = entity_graph["map"]
+    dataset.producer_note = "local annotation"
+    map_object.producer_note = "local annotation"
+    collection = RDECollection([dataset, map_object])
     collection.save_rde_to_files(str(tmp_path))
+    package = collection.save_rde_to_jsonl(tmp_path / "package")
 
-    assert not (tmp_path / "areas.json").exists()
-    dataset_envelope = json.loads((tmp_path / "dataset.json").read_text())
-    assert "has_areas" not in dataset_envelope["rde_objects"][0]
-    map_envelope = json.loads((tmp_path / "maps.json").read_text())
-    assert "areas" not in map_envelope["rde_objects"][0]
-
-
-def test_collection_reading_ignores_legacy_areas(tmp_path, entity_graph):
-    RDECollection(entity_graph["all"]).save_rde_to_files(str(tmp_path))
-    dataset_path = tmp_path / "dataset.json"
-    dataset_envelope = json.loads(dataset_path.read_text())
-    dataset_envelope["rde_objects"][0]["has_areas"] = [uid(120)]
-    dataset_path.write_text(json.dumps(dataset_envelope))
-    (tmp_path / "areas.json").write_text(json.dumps({
-        "name": "areas",
-        "creation_time": "2026-01-01T00:00:00",
-        "type_in_file": ["area"],
-        "rde_objects": [{
-            "id": uid(120),
-            "rde_type": "area",
-            "slug": "legacy-area",
-            "name": {"en": ["Legacy area"]},
-            "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
-        }],
-    }))
-
-    collection = RDECollection.read_rde_from_files(str(tmp_path))
-
-    assert len(collection.rdes) == len(entity_graph["all"])
-    assert collection.validate_data() is True
+    common_keys = {"id", "slug", "name", "start_time", "end_time", "version", "metadata", "rde_type"}
+    expected_keys = {
+        "dataset": common_keys | {"sources", "creation_time", "configuration"},
+        "maps": common_keys | {"layers", "extent", "thumbnail"},
+    }
+    for name, keys in expected_keys.items():
+        envelope = json.loads((tmp_path / f"{name}.json").read_text())
+        assert envelope["rde_objects"][0].keys() == keys
+    for line in package.read_text().splitlines():
+        envelope = json.loads(line)
+        assert envelope["rde_objects"][0].keys() == expected_keys[envelope["name"]]
 
 
 def test_collection_validation_accepts_materialized_object_references(entity_graph):

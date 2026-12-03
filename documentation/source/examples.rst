@@ -221,8 +221,8 @@ Creating Geometries from GeoJSON
 Client Usage Patterns
 ---------------------
 
-Batch Fetching with Caching
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Fetching Multiple Records
+^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. code-block:: python
 
