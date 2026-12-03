@@ -461,9 +461,65 @@ def test_collection_workflow_jsonl_uploads_one_mixed_root_package(
         (
             ["file"],
             "dataset",
-            {"scope": "all", "types": "rde"},
+            {"scope": "all"},
         )
     ]
+
+
+@pytest.mark.parametrize("folder", ["iiif/manifests", "datasets/demo/iiif/manifests"])
+def test_collection_workflow_jsonl_uploads_iiif_companions(
+    monkeypatch, tmp_path, entity_graph, folder
+):
+    collection = RDECollection(entity_graph["all"])
+    collection.validate_data()
+    value = client()
+    manifests = tmp_path / "manifests.jsonl"
+    manifests.write_text('{"id": "https://example.org/manifest/1", "type": "Manifest"}\n')
+    uploaded_specs = []
+    monkeypatch.setattr(
+        value,
+        "upload_file_tree",
+        lambda specs: uploaded_specs.extend(specs) or [{"uuid": "rde"}, {"uuid": "iiif"}],
+    )
+    created_imports = []
+
+    def create_import(ids, *, import_type, config):
+        created_imports.append((list(ids), import_type, config))
+        return {"uuid": "import"}
+
+    monkeypatch.setattr(value, "create_import", create_import)
+    waits = iter(
+        [
+            ({"status": "packaged"}, []),
+            ({"status": "validated"}, []),
+            ({"status": "completed"}, []),
+        ]
+    )
+    monkeypatch.setattr(value, "wait_for_import", lambda *args, **kwargs: next(waits))
+    monkeypatch.setattr(value, "validate_import", lambda _: None)
+    monkeypatch.setattr(
+        value, "get_validation_report", lambda _: {"status": "passed", "failures": []}
+    )
+    monkeypatch.setattr(value, "queue_import", lambda _: None)
+    monkeypatch.setattr(
+        value,
+        "publish_import_resource_type",
+        lambda *args: {"status": "published"},
+    )
+
+    value.run_collection_workflow(
+        collection,
+        tmp_path / "output",
+        rde_format="jsonl",
+        additional_files=[(manifests, folder)],
+        poll_interval=0,
+    )
+
+    assert uploaded_specs == [
+        (tmp_path / "output" / "rde_package.jsonl", None),
+        (manifests, folder),
+    ]
+    assert created_imports == [(["rde", "iiif"], "dataset", {"scope": "all"})]
 
 
 def test_collection_workflow_rejects_invalid_jsonl_routing(
