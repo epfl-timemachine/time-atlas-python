@@ -30,9 +30,6 @@ The module defines several type aliases for improved code readability:
 .. autodata:: timeatlas.RDEModel.GeometryReference
    :annotation:
 
-.. autodata:: timeatlas.RDEModel.AreaReference
-   :annotation:
-
 .. autodata:: timeatlas.RDEModel.LayerReference
    :annotation:
 
@@ -111,11 +108,6 @@ Map & Layer Entities
 
 Geographic Entities
 -------------------
-
-.. autoclass:: timeatlas.RDEModel.Area
-   :members:
-   :undoc-members:
-   :show-inheritance:
 
 .. autoclass:: timeatlas.RDEModel.GeographicalExtent
    :members:

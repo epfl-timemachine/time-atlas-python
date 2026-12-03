@@ -49,13 +49,11 @@ class TimeAtlasImportClient:
     _RESOURCE_ENDPOINTS = {
         "dataset": "datasets",
         "map": "maps",
-        "area": "areas",
         "point_of_interest": "points-of-interest",
     }
     _PUBLICATION_RESULT_KEYS = {
         "dataset": "datasets",
         "map": "maps",
-        "area": "areas",
         "point_of_interest": "points_of_interest",
     }
 
@@ -248,50 +246,6 @@ class TimeAtlasImportClient:
                 break
             page += 1
         return files
-
-    def area_exists_online(self, area_id: str) -> bool:
-        """Return whether ``GET /areas/<uuid>`` resolves on the target API."""
-        path = f"areas/{area_id}"
-        response = self._send("get", f"{self.api_url}/{path}")
-        if response.status_code == 200:
-            return True
-        if response.status_code == 404:
-            return False
-        detail = response.text[:1000]
-        raise ImportWorkflowError(
-            f"GET {path} returned HTTP {response.status_code}: {detail}"
-        )
-
-    def ensure_area_references_available(self, collection) -> None:
-        """Ensure dataset areas are included in the upload or exist in the API."""
-        dataset_class = collection._class_for_name("Dataset")
-        area_class = collection._class_for_name("Area")
-        uploaded_area_ids = {
-            item.id for item in collection.rdes if isinstance(item, area_class)
-        }
-        external_area_ids: set[str] = set()
-        for dataset in collection.rdes:
-            if not isinstance(dataset, dataset_class):
-                continue
-            for reference in dataset.has_areas or []:
-                area_id = (
-                    reference.get_ref()
-                    if hasattr(reference, "get_ref")
-                    else reference
-                )
-                if area_id and area_id not in uploaded_area_ids:
-                    external_area_ids.add(str(area_id))
-
-        missing = sorted(
-            area_id
-            for area_id in external_area_ids
-            if not self.area_exists_online(area_id)
-        )
-        if missing:
-            raise ImportWorkflowError(
-                "Upload interrupted: dataset Area UUIDs are neither present in "
-                f"the collection nor available from the target API: {missing}"
-            )
 
     def upload_files(
         self, paths: Iterable[str | Path], virtual_folder_path: str | None = None
@@ -610,7 +564,6 @@ class TimeAtlasImportClient:
                     "package_as_zip cannot be combined with rde_format='jsonl'"
                 )
 
-        self.ensure_area_references_available(collection)
         output = Path(output_dir)
         present_types = {type(item) for item in collection.rdes}
         if rde_format == "jsonl":
@@ -665,14 +618,9 @@ class TimeAtlasImportClient:
                 config={"scope": "all", "types": "rde"},
             )
         else:
-            import_type = (
-                "full"
-                if collection._class_for_name("Area") in present_types
-                else "dataset"
-            )
             created = self.create_import(
                 (item["uuid"] for item in uploaded),
-                import_type=import_type,
+                import_type="full",
             )
         import_id = created["uuid"]
 
@@ -719,7 +667,6 @@ class TimeAtlasImportClient:
         # including dataset-level PoIs, without thousands of individual calls.
         resource_types = []
         for cls, resource_type in (
-            (collection._class_for_name("Area"), "area"),
             (collection._class_for_name("PointOfInterest"), "point_of_interest"),
             (collection._class_for_name("Dataset"), "dataset"),
             (collection._class_for_name("Map"), "map"),
@@ -751,7 +698,6 @@ class TimeAtlasImportClient:
                     "point_of_interest": "PointOfInterest",
                     "dataset": "Dataset",
                     "map": "Map",
-                    "area": "Area",
                 }[kind]
                 ids = [
                     item.id

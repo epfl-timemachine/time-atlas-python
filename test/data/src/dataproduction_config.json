@@ -2,7 +2,6 @@
     "UUID_NAMESPACE": "https://timemachine.epfl.ch/venice/sommarioni",
     "TIMERANGE_MINIMUM": 18080101,
     "TIMERANGE_MAXIMUM": 18081231,
-    "AREA_LOCS": ["../../areas/data/city-venice-area.json", "../../areas/data/country-italy-area.json"],
     "DATASET_CONFIGURATION": {
         "slug": "venice-1808-sommarioni",
         "name": {

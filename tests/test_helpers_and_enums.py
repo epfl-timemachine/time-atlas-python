@@ -19,7 +19,6 @@ from timeatlas.TAEnums import (
 from timeatlas.helpers import (
     _clean_metadata,
     _datetime_from_int,
-    _get_area_uuids,
     _get_filepath_like,
     _get_layer_uuid,
     _get_likely_type,
@@ -33,7 +32,6 @@ from timeatlas.production import (
     datetime_from_int,
     find_latest_file,
     find_layer_uuid,
-    get_area_uuids,
 )
 
 
@@ -137,17 +135,6 @@ def test_get_likely_type(series, expected):
 )
 def test_python_type_to_metadata_type(python_type, metadata_type):
     assert _python_type_to_metadata_type(python_type) is metadata_type
-
-
-def test_get_area_uuids_reads_first_rde_from_each_file(tmp_path):
-    paths = []
-    for index in range(2):
-        path = tmp_path / f"area-{index}.json"
-        path.write_text(json.dumps({"rde_objects": [{"id": f"area-{index}"}]}))
-        paths.append(str(path))
-
-    assert _get_area_uuids(paths) == ["area-0", "area-1"]
-    assert get_area_uuids(paths) == ["area-0", "area-1"]
 
 
 @pytest.mark.parametrize(

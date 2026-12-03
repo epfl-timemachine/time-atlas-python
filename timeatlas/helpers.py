@@ -8,7 +8,6 @@ from .production import (
     datetime_from_int,
     find_latest_file,
     find_layer_uuid,
-    get_area_uuids,
 )
 
 def _seed(row: pd.Series, cols: list[str], suffix: str = '') -> str:
@@ -50,9 +49,6 @@ def _python_type_to_metadata_type(tpe) -> MetadataType:
         return MetadataType.LIST
     return MetadataType.STRING
 
-
-def _get_area_uuids(area_locs: list[str]) -> list[str]:
-    return get_area_uuids(area_locs)
 
 def _datetime_from_int(date_val, match_to_end: bool = False) -> str:
     """Convert an integer/string date (YYYYMMDD or YYYY) to ISO-8601."""
