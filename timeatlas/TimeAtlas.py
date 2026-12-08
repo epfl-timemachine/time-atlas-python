@@ -188,8 +188,14 @@ class RDEEnvelopeWriter:
 
     @staticmethod
     def serialize_object(obj: RDE | dict) -> dict:
-        """Return a JSON-compatible dictionary for one RDE object."""
+        """Return a JSON-compatible dictionary, normalizing typed PoIs to the model schema."""
         if isinstance(obj, dict):
+            properties = obj.get('properties')
+            rde_type = obj.get('rde_type')
+            if rde_type is None and isinstance(properties, dict):
+                rde_type = properties.get('rde_type')
+            if isinstance(rde_type, str) and CLASS_NAME_TO_RDE.get(rde_type) is RDEType.POI:
+                return PointOfInterest.constructor_from_json_obj(obj).to_dict()
             raw = obj
         elif hasattr(obj, 'to_dict'):
             raw = obj.to_dict()
@@ -778,7 +784,7 @@ class RDECollection:
         The operation mutates the collection: observation references are replaced
         by the generated UUID strings and the corresponding
         :class:`PointOfInterest` entities are added to ``rdes``.  Existing PoIs with
-        a generated UUID are reused so their height information is preserved.  PoIs
+        a generated UUID are reused.  PoIs
         referenced by participating observations under an obsolete UUID are
         removed, while unrelated PoIs are left untouched.  Observations explicitly
         marked ``False`` or lacking a geometry receive a ``None`` PoI reference.
@@ -844,7 +850,6 @@ class RDECollection:
                 poi = PointOfInterest(
                     id=poi_id,
                     geometry=shapely.geometry.Point(longitude, latitude),
-                    height=HeightInfo(),
                 )
             generated_pois.append(poi)
             for observation in grouped:

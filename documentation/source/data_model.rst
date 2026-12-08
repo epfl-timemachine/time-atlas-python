@@ -161,23 +161,24 @@ coordinate space. Acts as the display point on the map interface.
 
 * ``id`` - Universal unique identifier
 * ``geometry`` - GPS coordinates as a Shapely Point
-* ``height`` - Elevation information (terrain and building height in meters)
 
 **Example:**
 
 .. code-block:: python
 
-   from timeatlas import PointOfInterest, HeightInfo
+   from timeatlas import PointOfInterest
    from shapely.geometry import Point
 
    poi = PointOfInterest(
-       id='poi-uuid',
+       id='56511309-13c8-4ccf-ab2e-7c1e905422ef',
        geometry=Point(2.3522, 48.8566),
-       height=HeightInfo(terrain=35.0, building=20.0)
    )
 
-**Relationship**: Can be pointed to by multiple observations from different datasets. Height 
-information is typically sourced from Maptiler's database and used for 3D visualization.
+**Relationship**: Multiple observations from different datasets can reference the same PoI.
+
+PoI exports contain ``id``, ``geometry``, and ``rde_type``. The envelope writer
+uses the same fields for dictionaries explicitly typed as PoIs, including GeoJSON
+Features with ``rde_type`` in their properties.
 
 4. Geometry
 -----------
@@ -551,22 +552,6 @@ Temporal information is represented using ``RDETimeRange`` with ISO 8601 formatt
    # Validation happens automatically
    # Raises ValueError if format is invalid
    # Raises AssertionError if start_time > end_time
-
-Height Information
-------------------
-
-Elevation data for Points of Interest is stored in ``HeightInfo``:
-
-.. code-block:: python
-
-   from timeatlas import HeightInfo
-
-   height = HeightInfo(
-       terrain=35.0,    # Terrain height in meters
-       building=20.0    # Building height in meters
-   )
-
-This information is typically sourced from Maptiler's database and used for 3D visualization.
 
 Working with the Data Model
 ============================

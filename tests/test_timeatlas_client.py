@@ -8,7 +8,6 @@ from timeatlas import (
     Dataset,
     DatasetConfiguration,
     Geometry,
-    HeightInfo,
     HistoricalRecord,
     MultiLingualValue,
     Observation,
@@ -215,9 +214,7 @@ def test_reference_generation_methods_deduplicate_ids(client, monkeypatch):
     geometry_object = Geometry(
         id=uid(22), geometry=Polygon([(0, 0), (1, 0), (0, 1), (0, 0)])
     )
-    point_object = PointOfInterest(
-        id=uid(23), geometry=Point(0, 0), height=HeightInfo()
-    )
+    point_object = PointOfInterest(id=uid(23), geometry=Point(0, 0))
     observations = [
         Observation(
             id=uid(24),

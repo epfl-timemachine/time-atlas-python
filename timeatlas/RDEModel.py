@@ -216,9 +216,6 @@ class RDE:
             if field_name in exclude_fields:
                 continue
             match field_value:
-                case HeightInfo():
-                    result['terrain_height'] = field_value.terrain
-                    result['building_height'] = field_value.building
                 case RDETimeRange():
                     result['start_time'] = field_value.start_time
                     result['end_time'] = field_value.end_time
@@ -800,22 +797,6 @@ class HistoricalRecord(RDE, UUIDEntity):
         ]
 
 @dataclass
-class HeightInfo:
-    """Elevation information for Points of Interest.
-    
-    Stores elevation data separated between terrain and building height,
-    both expressed in meters. This information is typically referenced from
-    Maptiler's Database and is used by the interface to correctly place
-    POIs in 3D vision mode.
-    
-    Attributes:
-        terrain: Height of the terrain in meters
-        building: Height of the building in meters
-    """
-    terrain: Optional[float] = None
-    building: Optional[float] = None
-
-@dataclass
 class PointOfInterest(RDE, UUIDEntity):
     """A point that has been observed by one or many observations.
     
@@ -827,10 +808,8 @@ class PointOfInterest(RDE, UUIDEntity):
     Attributes:
         id: Universal unique identifier of the POI
         geometry: GPS coordinates of the POI as a Shapely Point, or a (lat, lon) tuple of floats
-        height: Elevation information (terrain and building height) in meters
     """
     geometry: Point | tuple[float, float]
-    height: HeightInfo
 
     def __post_init__(self):
         super().__post_init__()
@@ -850,18 +829,18 @@ class PointOfInterest(RDE, UUIDEntity):
             PointOfInterest instance
         """
         geom = json_obj.get('geometry')
-        json_obj = json_obj.get('properties', json_obj)  # in case the JSON object is a GeoJSON Feature object
+        if not isinstance(geom, shapely.geometry.base.BaseGeometry):
+            geom = shapely.from_geojson(json.dumps(geom)) if geom else None
+        properties = json_obj.get('properties')
+        if isinstance(properties, dict) and 'id' in properties:
+            json_obj = properties
         return cls(
             id=UUIDEntity.parse_uuid(json_obj['id']),
-            geometry=(shapely.from_geojson(json.dumps(geom)) if geom else None),
-            height=HeightInfo(
-                terrain=json_obj.get('terrain_height'),
-                building=json_obj.get('building_height')
-            )
+            geometry=geom,
         )
 
     def to_dict(self) -> dict:
-        result = super().to_dict()
+        result = super().to_dict(exclude_fields=self._undeclared_fields())
         result['geometry'] = json.loads(shapely.to_geojson(self.geometry)) if self.geometry else None
         return result
 
@@ -927,10 +906,6 @@ class Observation(RDE, UUIDEntity):
             historical_record=UUIDEntity.parse_uuid(historical_record) if historical_record else None,
             geometry=shapely.from_geojson(json.dumps(geom)),
             has_geometries=json_obj.get('has_geometries', []),
-            # height=HeightInfo(
-            #     terrain=json_obj.get('height', {}).get('terrain'),
-            #     building=json_obj.get('height', {}).get('building')
-            # ),
             part_of_point_of_interest=json_obj.get('part_of_point_of_interest', None)
         )
 

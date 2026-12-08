@@ -9,7 +9,6 @@ from timeatlas import (
     Dataset,
     DatasetConfiguration,
     Geometry,
-    HeightInfo,
     HistoricalRecord,
     Layer,
     LayerType,
@@ -97,7 +96,6 @@ def entity_graph():
     point_of_interest = PointOfInterest(
         id=uuid_str(5),
         geometry=Point(0.25, 0.25),
-        height=HeightInfo(terrain=10.0, building=4.0),
     )
     observation = Observation(
         id=uuid_str(3),

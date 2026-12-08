@@ -144,8 +144,3 @@ Supporting Classes
    :members:
    :undoc-members:
    :show-inheritance:
-
-.. autoclass:: timeatlas.RDEModel.HeightInfo
-   :members:
-   :undoc-members:
-   :show-inheritance:

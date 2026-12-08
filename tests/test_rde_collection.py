@@ -263,6 +263,26 @@ def test_envelope_writer_streams_iterables(tmp_path, entity_graph):
     assert len(envelope["rde_objects"]) == 2
 
 
+def test_envelope_writer_normalizes_typed_poi_dictionaries(tmp_path, entity_graph):
+    poi = entity_graph["point_of_interest"]
+    flat = {"id": poi.id, "rde_type": "point_of_interest", "producer_note": "local only"}
+    feature = {
+        "type": "Feature",
+        "geometry": poi.to_dict()["geometry"],
+        "properties": {**flat, "rde_type": "poi"},
+    }
+    feature_with_id = {**feature, "id": poi.id, "properties": {"rde_type": "poi"}}
+    writer = RDEEnvelopeWriter(tmp_path)
+    path = writer.write_stream(
+        "points_of_interest",
+        [{**flat, "geometry": poi.geometry}, feature, feature_with_id],
+        "points_of_interest",
+        "point_of_interest",
+    )
+
+    assert json.loads(path.read_text())["rde_objects"] == [poi.to_dict()] * 3
+
+
 def test_envelope_writer_batches_by_estimated_json_size(tmp_path, entity_graph):
     writer = RDEEnvelopeWriter(tmp_path)
     objects = []
@@ -412,9 +432,8 @@ def test_collection_aggregation_reuses_generated_poi_and_is_idempotent(entity_gr
     observation.part_of_point_of_interest = poi.id
     collection = RDECollection([observation, poi])
 
-    assert collection.aggregate_observations_into_points_of_interest() == [poi]
-    assert collection.aggregate_observations_into_points_of_interest() == [poi]
-    assert poi.height.terrain == 10.0
+    assert collection.aggregate_observations_into_points_of_interest()[0] is poi
+    assert collection.aggregate_observations_into_points_of_interest()[0] is poi
     assert len([item for item in collection.rdes if type(item) is type(poi)]) == 1
 
 

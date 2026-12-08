@@ -12,7 +12,6 @@ from timeatlas import (
     FreeFormMetadata,
     GeographicalExtent,
     Geometry,
-    HeightInfo,
     HistoricalRecord,
     Layer,
     LayerConfiguration,
@@ -358,8 +357,6 @@ def test_point_of_interest_supports_flat_and_geojson_feature_shapes():
     flat = {
         "id": uid(70),
         "geometry": {"type": "Point", "coordinates": [7, 46]},
-        "terrain_height": 12,
-        "building_height": 3,
     }
     feature = {
         "type": "Feature",
@@ -370,11 +367,10 @@ def test_point_of_interest_supports_flat_and_geojson_feature_shapes():
     for raw in (flat, feature):
         point = PointOfInterest.constructor_from_json_obj(raw)
         assert point.geometry.equals(Point(7, 46))
-        assert point.height == HeightInfo(12, 3)
-        assert point.to_dict()["geometry"]["type"] == "Point"
-        assert point.to_dict()["terrain_height"] == 12
+        point.producer_note = "local only"
+        assert point.to_dict() == {**flat, "rde_type": "point_of_interest"}
 
-    tuple_poi = PointOfInterest(id=uid(70), geometry=(7, 46), height=HeightInfo(12, 3))
+    tuple_poi = PointOfInterest(id=uid(70), geometry=(7, 46))
     assert tuple_poi.geometry.equals(Point(7, 46))
 
 
